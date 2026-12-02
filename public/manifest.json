@@ -1,33 +1,38 @@
 {
-  "name": "Jarvis AI Assistant",
-  "short_name": "Jarvis",
-  "description": "Your personal AI assistant with voice capabilities",
-  "start_url": "/",
+  "name": "JARVIS – osobný asistent",
+  "short_name": "JARVIS",
+  "description": "Slovenský hlasový AI asistent",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#0a0a0a",
   "theme_color": "#00d4ff",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/pwa-192x192.png",
+      "src": "pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-512x512.png",
+      "src": "pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-512x512.png",
+      "src": "pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "categories": ["productivity", "utilities"],
-  "lang": "en",
-  "dir": "ltr"
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "lang": "sk",
+  "dir": "ltr",
+  "scope": "./",
+  "id": "./"
 }

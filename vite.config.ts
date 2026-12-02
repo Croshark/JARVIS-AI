@@ -4,21 +4,23 @@ import { VitePWA } from 'vite-plugin-pwa'
 import dyadComponentTagger from '@dyad-sh/react-vite-component-tagger';
 
 export default defineConfig({
+  base: './',
   plugins: [dyadComponentTagger(), 
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['apple-touch-icon.png'],
       manifest: {
-        name: 'Jarvis AI Assistant',
+        name: 'JARVIS – osobný asistent',
         short_name: 'Jarvis',
-        description: 'Your personal AI assistant with voice capabilities',
+        description: 'Slovenský hlasový AI asistent',
+        lang: 'sk',
         theme_color: '#00d4ff',
         background_color: '#0a0a0a',
         display: 'standalone',
         orientation: 'portrait',
-        scope: '/',
-        start_url: '/',
+        scope: './',
+        start_url: './',
         icons: [
           {
             src: 'pwa-192x192.png',

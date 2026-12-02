@@ -9,7 +9,7 @@ const defaultSettings: AppSettings = {
   audioEnabled: true,
   aiProvider: 'local',
   localAdvanced: {
-    name: 'Local (Advance)',
+    name: 'Lokálny AI (Ollama)',
     apiKey: '',
     model: 'llama3.2',
     enabled: false,
@@ -56,11 +56,12 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      text: 'Good day, sir. Jarvis at your service. How may I assist you today?',
+      text: 'Dobrý deň. JARVIS je pripravený. Ako vám môžem pomôcť?',
       isUser: false,
       timestamp: new Date()
     }
   ]);
+  const [voiceError, setVoiceError] = useState('');
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -71,6 +72,7 @@ function App() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [settings, setSettings] = useLocalStorage<AppSettings>('jarvis-settings', defaultSettings);
   
+  const sendRef = useRef<(text: string) => void>(() => {});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const aiServiceRef = useRef<AIService>(new AIService(settings));
@@ -118,7 +120,7 @@ function App() {
       
       recognitionInstance.continuous = false;
       recognitionInstance.interimResults = false;
-      recognitionInstance.lang = 'en-US';
+      recognitionInstance.lang = 'sk-SK';
 
       recognitionInstance.onstart = () => {
         setIsListening(true);
@@ -132,11 +134,12 @@ function App() {
         setInputText(transcript);
         setIsListening(false);
         setTimeout(() => {
-          handleSendMessage(transcript);
+          sendRef.current(transcript);
         }, 500);
       };
 
       recognitionInstance.onerror = () => {
+        setVoiceError("Hlasové rozpoznávanie nie je dostupné. Skúste diktovanie na klávesnici iPhone alebo napíšte správu.");
         setIsListening(false);
         if ('vibrate' in navigator) {
           navigator.vibrate([100, 50, 100]);
@@ -171,27 +174,9 @@ function App() {
       
       const utterance = new SpeechSynthesisUtterance(text);
       
-      const setVoice = () => {
-        const voices = speechSynthesis.getVoices();
-        const britishVoice = voices.find(voice => 
-          voice.lang.includes('en-GB') || 
-          voice.name.toLowerCase().includes('british') ||
-          voice.name.toLowerCase().includes('daniel') ||
-          voice.name.toLowerCase().includes('arthur') ||
-          voice.name.toLowerCase().includes('male')
-        );
-        
-        if (britishVoice) {
-          utterance.voice = britishVoice;
-        }
-      };
-
-      if (speechSynthesis.getVoices().length > 0) {
-        setVoice();
-      } else {
-        speechSynthesis.onvoiceschanged = setVoice;
-      }
-      
+      utterance.lang = 'sk-SK';
+      const voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('sk'));
+      if (voice) utterance.voice = voice;
       utterance.rate = 0.9;
       utterance.pitch = 1;
       utterance.volume = 0.8;
@@ -247,7 +232,7 @@ function App() {
       console.error('Error generating response:', error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: 'I apologize, sir. I encountered a technical difficulty. Please try again.',
+        text: 'Vyskytla sa technická chyba. Skúste to znova.',
         isUser: false,
         timestamp: new Date()
       };
@@ -260,9 +245,15 @@ function App() {
     inputRef.current?.blur();
   }, [inputText, isProcessing, speak]);
 
+  sendRef.current = handleSendMessage;
+
   const startListening = useCallback(() => {
+    if (recognition && isListening) { recognition.stop(); return; }
     if (recognition && !isListening) {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      setIsSpeaking(false);
       try {
+        setVoiceError('');
         recognition.start();
       } catch (error) {
         console.log('Speech recognition error:', error);
@@ -295,20 +286,20 @@ function App() {
     switch (settings.aiProvider) {
       case 'localAdvanced':
         return settings.localAdvanced.enabled && settings.localAdvanced.model.trim() && settings.aiProvider === 'localAdvanced'
-          ? `Local (Advance) ${settings.localAdvanced.model}`
-          : 'Local (Advance) (Not Configured)';
+          ? `Lokálny AI (Ollama) ${settings.localAdvanced.model}`
+          : 'Lokálny AI (Ollama) (Nenastavené)';
       case 'openai':
-        return settings.openai.enabled && settings.openai.apiKey ? `OpenAI ${settings.openai.model}` : 'OpenAI (Not Configured)';
+        return settings.openai.enabled && settings.openai.apiKey ? `OpenAI ${settings.openai.model}` : 'OpenAI (Nenastavené)';
       case 'deepseek':
-        return settings.deepseek.enabled && settings.deepseek.apiKey ? `DeepSeek ${settings.deepseek.model}` : 'DeepSeek (Not Configured)';
+        return settings.deepseek.enabled && settings.deepseek.apiKey ? `DeepSeek ${settings.deepseek.model}` : 'DeepSeek (Nenastavené)';
       case 'google':
-        return settings.google.enabled && settings.google.apiKey ? `Google ${settings.google.model}` : 'Google AI (Not Configured)';
+        return settings.google.enabled && settings.google.apiKey ? `Google ${settings.google.model}` : 'Google AI (Nenastavené)';
       case 'openrouter':
-        return settings.openrouter.enabled && settings.openrouter.apiKey && settings.openrouter.apiKey.trim() ? `OpenRouter ${settings.openrouter.model}` : 'OpenRouter (Not Configured)';
+        return settings.openrouter.enabled && settings.openrouter.apiKey && settings.openrouter.apiKey.trim() ? `OpenRouter ${settings.openrouter.model}` : 'OpenRouter (Nenastavené)';
       case 'nvidia':
-        return settings.nvidia.enabled && settings.nvidia.apiKey.trim() ? `NVIDIA ${settings.nvidia.model}` : 'NVIDIA (Not Configured)';
+        return settings.nvidia.enabled && settings.nvidia.apiKey.trim() ? `NVIDIA ${settings.nvidia.model}` : 'NVIDIA (Nenastavené)';
       default:
-        return 'Local AI';
+        return 'Základný režim';
     }
   };
 
@@ -350,7 +341,7 @@ function App() {
             <div>
               <h1 className="text-xl font-bold text-jarvis-blue">JARVIS</h1>
               <p className={`text-xs ${getProviderColor()}`}>
-                {isProcessing ? 'Processing...' : isSpeaking ? 'Speaking...' : isListening ? 'Listening...' : getProviderStatus()}
+                {isProcessing ? 'Spracúvam…' : isSpeaking ? 'Rozprávam…' : isListening ? 'Počúvam…' : getProviderStatus()}
               </p>
             </div>
           </div>
@@ -391,10 +382,10 @@ function App() {
                 className="w-full text-left p-3 rounded-lg hover:bg-jarvis-blue/20 transition-colors flex items-center space-x-3"
               >
                 <Settings size={20} />
-                <span>AI Settings</span>
+                <span>Nastavenia AI</span>
               </button>
               <div className="flex items-center justify-between p-3">
-                <span>Voice Output</span>
+                <span>Hlasové odpovede</span>
                 <button
                   onClick={toggleAudio}
                   className={`w-12 h-6 rounded-full transition-colors ${
@@ -407,13 +398,13 @@ function App() {
                 </button>
               </div>
               <div className="flex items-center justify-between p-3">
-                <span>Connection Status</span>
+                <span>Stav pripojenia</span>
                 <span className={`text-sm ${isOnline ? 'text-green-400' : 'text-red-400'}`}>
                   {isOnline ? 'Online' : 'Offline'}
                 </span>
               </div>
               <div className="flex items-center justify-between p-3">
-                <span>AI Provider</span>
+                <span>Poskytovateľ AI</span>
                 <span className={`text-sm ${getProviderColor()}`}>
                   {getProviderStatus()}
                 </span>
@@ -423,7 +414,7 @@ function App() {
               onClick={() => setShowMenu(false)}
               className="w-full mt-6 bg-jarvis-blue text-black py-2 rounded-lg font-medium"
             >
-              Close
+              Zavrieť
             </button>
           </div>
         </div>
@@ -435,6 +426,7 @@ function App() {
           settings={settings}
           onSettingsChange={setSettings}
           onClose={() => setShowSettings(false)}
+          onClearHistory={() => { aiServiceRef.current.clearConversationHistory(); setMessages([]); }}
         />
       )}
 
@@ -454,7 +446,7 @@ function App() {
             >
               <p className="text-sm leading-relaxed">{message.text}</p>
               <p className="text-xs opacity-60 mt-2">
-                {message.timestamp.toLocaleTimeString()}
+                {message.timestamp.toLocaleTimeString('sk-SK')}
               </p>
             </div>
           </div>
@@ -498,12 +490,13 @@ function App() {
         </div>
       )}
 
+      {voiceError && <p role="status" className="p-2 text-sm text-yellow-300">{voiceError}</p>}
       {/* Input Area */}
       <div className="bg-jarvis-gray/90 backdrop-blur-sm border-t border-jarvis-blue/30 p-4 pb-safe-bottom">
         <div className="flex items-center space-x-3">
           <button
             onClick={startListening}
-            disabled={isListening || !recognition || isProcessing}
+            disabled={!recognition || isProcessing}
             className={`p-4 rounded-full transition-all active:scale-95 ${
               isListening
                 ? 'bg-red-500 animate-glow shadow-lg'
@@ -520,8 +513,8 @@ function App() {
             onChange={(e) => setInputText(e.target.value)}
             onKeyPress={handleKeyPress}
             disabled={isProcessing}
-            placeholder="Speak or type your message..."
-            className="flex-1 bg-black/50 border border-jarvis-blue/30 rounded-2xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-jarvis-blue focus:ring-2 focus:ring-jarvis-blue/20 disabled:opacity-50"
+            placeholder="Napíšte alebo nadiktujte správu…"
+            className="min-w-0 flex-1 bg-black/50 border border-jarvis-blue/30 rounded-2xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-jarvis-blue focus:ring-2 focus:ring-jarvis-blue/20 disabled:opacity-50"
           />
           
           <button

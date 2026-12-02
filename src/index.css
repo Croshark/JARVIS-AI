@@ -141,3 +141,7 @@ html {
 .animate-voice-bar {
   animation: voice-bar 0.8s ease-in-out infinite;
 }
+input[type=radio],input[type=checkbox]{appearance:auto;-webkit-appearance:auto}
+#root,body{height:100dvh!important}
+.pb-safe-bottom{padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+.text-sm.leading-relaxed{white-space:pre-wrap;overflow-wrap:anywhere}
