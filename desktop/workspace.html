@@ -1,7 +1,7 @@
 <section id="desk" class="page" hidden>
   <div class="section-title desk-heading">
     <div><h1>Pracovné centrum<span>.</span></h1><p>Záznamy z terénu, úlohy pre klientov a zadania pre aplikácie.</p></div>
-    <button class="primary" id="newWork">Nový záznam</button>
+    <div class="desk-actions"><button class="secondary" data-go="auditDesk">Načítať z BOZP Auditu</button><button class="primary" id="newWork">Nový záznam</button></div>
   </div>
   <dl class="desk-summary" aria-label="Prehľad záznamov">
     <div class="panel"><dt>Otvorené</dt><dd id="workOpen">0</dd></div>
@@ -9,9 +9,11 @@
     <div class="panel"><dt>Uzavreté</dt><dd id="workDone">0</dd></div>
   </dl>
   <article class="panel desk-records">
-    <div class="desk-toolbar">
+    <div class="audit-findings-head"><h2>Pracovné záznamy</h2><button class="secondary" id="downloadOverview" disabled>Exportovať zobrazené</button></div>
+    <div class="desk-toolbar desk-filters">
       <label>Hľadať<input id="workSearch" type="search" placeholder="Názov, klient alebo projekt"></label>
       <label>Oblasť<select id="workFilter"><option value="">Všetky oblasti</option><option>BOZP</option><option>PO</option><option>Vývoj aplikácií</option></select></label>
+      <label>Stav<select id="workStatusFilter"><option value="">Všetky stavy</option><option>Otvorené</option><option>Rozpracované</option><option>Uzavreté</option><option value="overdue">Po termíne</option></select></label>
     </div>
     <ul id="workList" class="desk-list"></ul>
     <p id="workEmpty" class="muted" hidden></p>
@@ -30,6 +32,7 @@
   <dialog id="workDialog" aria-labelledby="workDialogTitle">
     <form id="workForm" class="desk-form">
       <div class="panel-head"><h2 id="workDialogTitle">Pracovný záznam</h2><button class="icon-btn" type="button" id="cancelWork" aria-label="Zavrieť">×</button></div>
+      <p class="muted" id="workSource" hidden></p>
       <div class="desk-form-grid">
         <label>Oblasť<select id="workArea" name="area"><option>BOZP</option><option>PO</option><option>Vývoj aplikácií</option></select></label>
         <label>Stav<select name="status"><option>Otvorené</option><option>Rozpracované</option><option>Uzavreté</option></select></label>
@@ -50,4 +53,36 @@
       </div>
     </form>
   </dialog>
+</section>
+<section id="auditDesk" class="page" hidden>
+  <div class="section-title audit-heading">
+    <div><h1>BOZP Audit<span>.</span></h1><p>Prevezmite vybrané nedostatky z hotovej obhliadky a sledujte ich nápravu v JARVIS.</p></div>
+    <button class="secondary" data-go="desk">Prejsť na nápravy</button>
+  </div>
+  <article class="panel audit-import">
+    <div>
+      <h2>Otvoriť zálohu kontroly</h2>
+      <p>V BOZP Audite použite <strong>Nastavenia → Export zálohy JSON</strong> alebo tlačidlo <strong>Záloha</strong> pri voľnej kontrole.</p>
+    </div>
+    <label class="audit-file">Záloha BOZP Audit<input id="auditFile" type="file" accept=".json,application/json"></label>
+    <p id="auditLoadStatus" role="status">Náhľad sa spracuje v tomto prehliadači. Ukladajú sa iba označené záznamy.</p>
+  </article>
+  <div id="auditPreview" class="audit-preview" hidden>
+    <article class="panel audit-select">
+      <h2>Vybrať audit</h2>
+      <label>Firma alebo typ kontroly<input id="auditSearch" type="search" placeholder="Hľadať audit"></label>
+      <label>Audit zo zálohy<select id="auditSelect"></select></label>
+    </article>
+    <article class="panel audit-findings">
+      <div class="audit-findings-head">
+        <div><h2 id="auditTitle">Nedostatky</h2><p id="auditSummary" class="muted"></p></div>
+        <button id="auditSelectOpen" class="secondary">Označiť otvorené</button>
+      </div>
+      <ul id="auditFindingList" class="audit-finding-list"></ul>
+      <div class="audit-transfer">
+        <button class="primary" id="auditTransfer" disabled>Prevziať označené</button>
+        <span id="auditTransferStatus" role="status"></span>
+      </div>
+    </article>
+  </div>
 </section>

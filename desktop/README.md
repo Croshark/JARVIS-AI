@@ -20,3 +20,14 @@ Na počítači s Node.js sa dá aplikácia spustiť aj príkazom `node desktop/s
 - **Rozhovor** a **Hlas** podporujú miestne príkazy ako „koľko je hodín“, „aký je dnes dátum“, „pridaj úlohu: dohodnúť kontrolu“ a „zapamätaj si: potvrdiť termín obhliadky“.
 
 PC režim nevyžaduje žiadny účet ani API kľúč. Pracovné dáta sa ukladajú v konkrétnom prehliadači pod adresou `127.0.0.1:4317`. Iný prehliadač, profil alebo adresa používa vlastné úložisko.
+
+## Z obhliadky v BOZP Audite do JARVIS
+
+1. V BOZP Audite vyberte **Nastavenia → Export zálohy JSON**. Pri voľnej kontrole môžete použiť aj tlačidlo **Záloha**.
+2. V JARVIS otvorte **BOZP Audit**, vyberte exportovaný súbor a vyhľadajte audit podľa klienta, typu alebo dátumu.
+3. Označte konkrétne nedostatky alebo stlačte **Označiť otvorené**. Tlačidlom **Prevziať označené** ich pridáte do Pracovného centra.
+4. V Pracovnom centre filtrujte podľa klienta, oblasti alebo stavu. **Exportovať zobrazené** vytvorí Markdown s aktuálnym výberom. V zdrojovom audite si môžete porovnať pôvodné zistenie a fotodokumentáciu.
+
+Náhľad číta zálohy do 128 MB. Podporuje voľné kontroly a nevyhovujúce odpovede z kontrolných zoznamov. JARVIS ukladá vybrané texty, polia nápravy a údaje o pôvode. Fotky a dôkazy zostávajú v BOZP Audite. Opakované načítanie zálohy zachová stav a úpravy v JARVIS. Pri starších voľných kontrolách bez identifikátora zistenia sa zhoda určuje podľa obsahu zistenia. Ak v BOZP Audite zmeníte jeho opis, miesto, opatrenie alebo právny odkaz, môže sa v novšej zálohe zobraziť ako nová položka.
+
+Prepojenie je jednosmerné. Zmeny stavu a opatrení v JARVIS sa do BOZP Auditu neprenášajú.

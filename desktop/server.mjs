@@ -10,6 +10,8 @@ const assets = new Map([
   ['/assets/neo.js', ['../docs/assets/neo.js', 'text/javascript; charset=utf-8']],
   ['/desktop.css', ['./workspace.css', 'text/css; charset=utf-8']],
   ['/desktop.js', ['./workspace.js', 'text/javascript; charset=utf-8']],
+  ['/audit-bridge.mjs', ['./audit-bridge.mjs', 'text/javascript; charset=utf-8']],
+  ['/audit-data.mjs', ['./audit-data.mjs', 'text/javascript; charset=utf-8']],
   ['/pwa-192x192.png', ['../docs/pwa-192x192.png', 'image/png']],
   ['/pwa-512x512.png', ['../docs/pwa-512x512.png', 'image/png']],
   ['/apple-touch-icon.png', ['../docs/apple-touch-icon.png', 'image/png']],
@@ -25,7 +27,7 @@ export async function createDesktopServer() {
     .replace('<html lang="sk">', '<html lang="sk" data-jarvis-desktop>')
     .replace('<link rel="manifest" href="./manifest.json">', '<link rel="stylesheet" href="/desktop.css">')
     .replace('<section id="home"', workspace + '<section id="home"')
-    .replace('<script src="./registerSW.js" defer></script>', '<script src="/desktop.js" defer></script>');
+    .replace('<script src="./registerSW.js" defer></script>', '<script src="/desktop.js" defer></script><script type="module" src="/audit-bridge.mjs"></script>');
 
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

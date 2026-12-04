@@ -5,7 +5,7 @@ let cfg={name:'',theme:'dark',audio:true,voice:'',chatLink:'',askName:'JARVIS Ot
 const desktopMode=document.documentElement.hasAttribute('data-jarvis-desktop');
 const pages=[['home','home','Domov'],['voice','mic','Hlas'],['chat','chat','Rozhovor'],['planner','calendar','Plán'],['memory','note','Pamäť'],['shortcuts','plus','Skratky'],['settings','settings','Nastavenia']];
 if (desktopMode) {
-  pages.unshift(['desk','home','Pracovné centrum']);
+  pages.unshift(['desk','home','Pracovné centrum'], ['auditDesk','check','BOZP Audit']);
   pages.splice(pages.findIndex(page => page[0] === 'shortcuts'), 1);
   $('privacyCopy').textContent = 'Záznamy, história, poznámky a úlohy sa ukladajú v tomto prehliadači. Pracovné údaje môžete exportovať do súboru.';
 }

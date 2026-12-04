@@ -16,17 +16,27 @@ function isOverdue(record) {
   return record.status !== 'Uzavreté' && record.due && record.due < localToday;
 }
 
+function visibleWorkItems() {
+  const query = $('workSearch').value.trim().toLocaleLowerCase('sk');
+  const area = $('workFilter').value;
+  const status = $('workStatusFilter').value;
+  return workItems.filter(record =>
+    (!area || record.area === area) &&
+    (!status || (status === 'overdue' ? isOverdue(record) : record.status === status)) &&
+    [record.title, record.project, record.location, record.owner].join(' ').toLocaleLowerCase('sk').includes(query)
+  ).sort((left, right) =>
+    Number(left.status === 'Uzavreté') - Number(right.status === 'Uzavreté') ||
+    (left.due || '9999-12-31').localeCompare(right.due || '9999-12-31')
+  );
+}
+
 function renderWork() {
   const closed = workItems.filter(record => record.status === 'Uzavreté').length;
   $('workOpen').textContent = workItems.length - closed;
   $('workLate').textContent = workItems.filter(isOverdue).length;
   $('workDone').textContent = closed;
-  const query = $('workSearch').value.trim().toLocaleLowerCase('sk');
-  const area = $('workFilter').value;
-  const records = workItems.filter(record =>
-    (!area || record.area === area) &&
-    [record.title, record.project, record.location, record.owner].join(' ').toLocaleLowerCase('sk').includes(query)
-  );
+  const records = visibleWorkItems();
+  $('downloadOverview').disabled = !records.length;
   workList.replaceChildren();
   $('workEmpty').hidden = records.length > 0;
   $('workEmpty').textContent = workItems.length ? 'Žiadny záznam nezodpovedá vyhľadávaniu.' : 'Zatiaľ nemáte pracovné záznamy.';
@@ -39,7 +49,7 @@ function renderWork() {
     name.textContent = record.title;
     const details = document.createElement('small');
     const due = record.due ? 'Termín ' + dateStr(new Date(record.due + 'T12:00')) : '';
-    details.textContent = [record.area, record.project, record.status, due, isOverdue(record) ? 'Po termíne' : ''].filter(Boolean).join(' · ');
+    details.textContent = [record.area, record.project, record.status, due, isOverdue(record) ? 'Po termíne' : '', record.source?.auditName ? 'Z BOZP Auditu' : ''].filter(Boolean).join(' · ');
     button.append(name, details);
     button.onclick = () => openWork(record);
     item.append(button);
@@ -66,70 +76,133 @@ function openWork(record) {
   }
   $('workDialogTitle').textContent = record ? 'Upraviť záznam' : 'Nový záznam';
   $('deleteWork').hidden = $('downloadWork').hidden = !record;
+  const source = record?.source;
+  $('workSource').hidden = !source;
+  $('workSource').textContent = source ? ['Zdroj: BOZP Audit', source.auditName, source.auditDate, 'Stav v prevzatej zálohe: ' + source.sourceStatus].filter(Boolean).join(' · ') : '';
   showWorkError();
   updateWorkLabels();
   workDialog.showModal();
   workForm.elements.namedItem('title').focus();
 }
 
-function saveWorkItems(records) {
-  try {
-    localStorage.setItem(workKey, JSON.stringify(records));
-  } catch {
-    showWorkError('Záznam sa nepodarilo uložiť. Skontrolujte, či prehliadač povoľuje lokálne ukladanie.');
-    return false;
-  }
+function refreshWorkItems(records) {
   workItems = records;
   renderWork();
-  workDialog.close();
-  return true;
+  window.dispatchEvent(new Event('jarvis-work-change'));
 }
+
+function loadWorkItems() {
+  const records = JSON.parse(localStorage.getItem(workKey) ?? '[]');
+  if (!Array.isArray(records)) throw new Error('Úložisko pracovných záznamov má neplatný formát.');
+  return records;
+}
+
+async function updateWorkItems(change) {
+  const update = () => {
+    const current = loadWorkItems();
+    const records = change(current);
+    if (records !== current) localStorage.setItem(workKey, JSON.stringify(records));
+    refreshWorkItems(records);
+  };
+  if (navigator.locks) await navigator.locks.request(workKey, update);
+  else update();
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === workKey || event.key === null) {
+    try { refreshWorkItems(loadWorkItems()); }
+    catch { toast('Pracovné záznamy sa nepodarilo načítať.'); }
+  }
+});
 
 $('newWork').onclick = () => openWork();
 $('cancelWork').onclick = () => workDialog.close();
 $('workArea').onchange = updateWorkLabels;
 $('workSearch').oninput = renderWork;
 $('workFilter').onchange = renderWork;
-workForm.onsubmit = event => {
+$('workStatusFilter').onchange = renderWork;
+workForm.onsubmit = async event => {
   event.preventDefault();
   const data = new FormData(workForm);
   const fields = Object.fromEntries(workFields.map(field => [field, data.get(field).trim()]));
   if (!fields.title) { showWorkError('Zadajte názov záznamu.'); return; }
-  const record = {id: editingId ?? uid(), ...fields};
-  const records = [record, ...workItems.filter(item => item.id !== record.id)];
-  if (saveWorkItems(records)) toast('Záznam uložený.');
+  const recordId = editingId;
+  try {
+    await updateWorkItems(current => {
+      const previous = current.find(item => item.id === recordId);
+      if (recordId && !previous) throw new Error('Záznam bol odstránený. Otvorte ho znova z pracovného centra.');
+      return [{...previous, id: recordId ?? uid(), ...fields}, ...current.filter(item => item.id !== recordId)];
+    });
+    workDialog.close();
+    toast('Záznam uložený.');
+  } catch (error) {
+    showWorkError(error instanceof DOMException ? 'Záznam sa nepodarilo uložiť do prehliadača.' : error.message);
+  }
 };
-$('deleteWork').onclick = () => {
-  if (confirm('Odstrániť tento pracovný záznam?') &&
-      saveWorkItems(workItems.filter(item => item.id !== editingId))) toast('Záznam odstránený.');
+$('deleteWork').onclick = async () => {
+  if (!confirm('Odstrániť tento pracovný záznam?')) return;
+  const recordId = editingId;
+  try {
+    await updateWorkItems(current => current.filter(item => item.id !== recordId));
+    workDialog.close();
+    toast('Záznam odstránený.');
+  } catch {
+    showWorkError('Záznam sa nepodarilo odstrániť.');
+  }
 };
 
-$('downloadWork').onclick = () => {
-  const record = workItems.find(item => item.id === editingId);
-  if (!record) return;
+function workMarkdown(record, headingLevel) {
   const development = record.area === 'Vývoj aplikácií';
   const lines = [
-    '# ' + record.title,
+    '#'.repeat(headingLevel) + ' ' + record.title,
     '',
     '- Oblasť: ' + record.area,
-    '- Stav: ' + record.status,
+    '- Stav v JARVIS: ' + record.status,
     ...[['Klient alebo aplikácia', 'project'], ['Pracovisko alebo modul', 'location'],
         ['Zodpovedná osoba', 'owner'], ['Termín', 'due']].filter(([, key]) => record[key])
       .map(([label, key]) => '- ' + label + ': ' + record[key]),
   ];
+  if (record.source) {
+    lines.push('- Zdroj: BOZP Audit');
+    if (record.source.auditName) lines.push('- Audit: ' + record.source.auditName);
+    if (record.source.auditDate) lines.push('- Dátum auditu: ' + record.source.auditDate);
+    if (record.source.sourceStatus) lines.push('- Stav v prevzatej zálohe: ' + record.source.sourceStatus);
+  }
   for (const [label, key] of [
     [development ? 'Súčasné a očakávané správanie' : 'Zistenie alebo kontext', 'details'],
     [development ? 'Ako overiť hotovú zmenu' : 'Opatrenie alebo ďalší krok', 'action'],
     ['Podklady a overenie', 'evidence'],
   ]) {
-    if (record[key]) lines.push('', '## ' + label, '', record[key]);
+    if (record[key]) lines.push('', '#'.repeat(headingLevel + 1) + ' ' + label, '', record[key]);
   }
-  const url = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], {type: 'text/markdown;charset=utf-8'}));
+  return lines.join('\n');
+}
+
+function downloadMarkdown(filename, content) {
+  const url = URL.createObjectURL(new Blob([content + '\n'], {type: 'text/markdown;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'jarvis-pracovny-zaznam.md';
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('downloadWork').onclick = () => {
+  const record = workItems.find(item => item.id === editingId);
+  if (record) downloadMarkdown('jarvis-pracovny-zaznam.md', workMarkdown(record, 1));
+};
+
+$('downloadOverview').onclick = () => {
+  const records = visibleWorkItems();
+  if (!records.length) return;
+  const lines = [
+    '# Pracovné centrum JARVIS',
+    '',
+    'Stav k ' + dateStr(new Date()) + ' · Počet záznamov: ' + records.length,
+    '',
+    records.map(record => workMarkdown(record, 2)).join('\n\n---\n\n'),
+  ];
+  downloadMarkdown('jarvis-pracovny-prehlad.md', lines.join('\n'));
 };
 
 function checkResult(message) { $('deskCheckResult').textContent = message; }

@@ -29,3 +29,31 @@
   .desk-summary .panel { padding: 10px; }
   .desk-toolbar, .desk-form-grid { grid-template-columns: 1fr; }
 }
+
+.desk-filters { grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); }
+.audit-heading { gap: 1.2rem; align-items: flex-end; }
+.audit-heading > button { flex-shrink: 0; }
+.audit-import { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, .75fr); align-items: center; gap: 14px 28px; }
+.audit-import h2, .audit-preview h2 { font-size: 1.1rem; margin: 0 0 7px; }
+.audit-import p, .audit-preview p { margin: 0; color: var(--muted); line-height: 1.55; }
+.audit-file, .audit-select label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: .88rem; }
+.audit-file input, .audit-select input, .audit-select select { width: 100%; padding: 9px 10px; min-width: 0; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.audit-file ::file-selector-button { cursor: pointer; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-right: 8px; padding: 6px 9px; }
+#auditLoadStatus { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); font-size: .86rem; }
+.audit-preview { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 2fr); align-items: start; gap: 14px; margin-top: 16px; }
+.audit-select { display: grid; gap: 12px; }
+.audit-findings-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.audit-finding-list { list-style: none; padding: 0; margin: 12px 0; }
+.audit-finding { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; padding: 12px 0; border-top: 1px solid var(--line); }
+.audit-finding input { accent-color: var(--accent2); margin: 4px 0 0; }
+.audit-finding span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.audit-finding small, .audit-transfer span { color: var(--muted); }
+.audit-finding:has(input:disabled) { cursor: default; }
+.audit-transfer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 850px) {
+  .audit-import, .audit-preview { grid-template-columns: 1fr; }
+  .audit-heading { flex-wrap: wrap; }
+}
+@media (max-width: 580px) {
+  .desk-filters { grid-template-columns: 1fr; }
+}
