@@ -1,0 +1,53 @@
+<section id="desk" class="page" hidden>
+  <div class="section-title desk-heading">
+    <div><h1>Pracovné centrum<span>.</span></h1><p>Záznamy z terénu, úlohy pre klientov a zadania pre aplikácie.</p></div>
+    <button class="primary" id="newWork">Nový záznam</button>
+  </div>
+  <dl class="desk-summary" aria-label="Prehľad záznamov">
+    <div class="panel"><dt>Otvorené</dt><dd id="workOpen">0</dd></div>
+    <div class="panel"><dt>Po termíne</dt><dd id="workLate">0</dd></div>
+    <div class="panel"><dt>Uzavreté</dt><dd id="workDone">0</dd></div>
+  </dl>
+  <article class="panel desk-records">
+    <div class="desk-toolbar">
+      <label>Hľadať<input id="workSearch" type="search" placeholder="Názov, klient alebo projekt"></label>
+      <label>Oblasť<select id="workFilter"><option value="">Všetky oblasti</option><option>BOZP</option><option>PO</option><option>Vývoj aplikácií</option></select></label>
+    </div>
+    <ul id="workList" class="desk-list"></ul>
+    <p id="workEmpty" class="muted" hidden></p>
+  </article>
+  <details class="panel desk-checks">
+    <summary>Nastavenie a skúška PC</summary>
+    <p class="muted">V Nastaveniach si vyberte vzhľad, oslovenie a hlas. Diktovanie závisí od prehliadača a môže využívať jeho hlasovú službu. Pracovné záznamy sa ukladajú v tomto prehliadači.</p>
+    <div class="desk-actions">
+      <button class="secondary" data-go="settings">Osobné nastavenia</button>
+      <button class="secondary" id="checkMic">Vyskúšať diktovanie</button>
+      <button class="secondary" id="checkVoice">Prehrať skúšobnú vetu</button>
+      <button class="secondary" id="checkStorage">Overiť ukladanie</button>
+    </div>
+    <p id="deskCheckResult" role="status"></p>
+  </details>
+  <dialog id="workDialog" aria-labelledby="workDialogTitle">
+    <form id="workForm" class="desk-form">
+      <div class="panel-head"><h2 id="workDialogTitle">Pracovný záznam</h2><button class="icon-btn" type="button" id="cancelWork" aria-label="Zavrieť">×</button></div>
+      <div class="desk-form-grid">
+        <label>Oblasť<select id="workArea" name="area"><option>BOZP</option><option>PO</option><option>Vývoj aplikácií</option></select></label>
+        <label>Stav<select name="status"><option>Otvorené</option><option>Rozpracované</option><option>Uzavreté</option></select></label>
+        <label class="wide">Názov<input name="title" maxlength="160" required></label>
+        <label>Klient alebo aplikácia<input name="project" maxlength="160" placeholder="Napr. BOZP Audit"></label>
+        <label>Pracovisko alebo modul<input name="location" maxlength="160"></label>
+        <label>Zodpovedná osoba<input name="owner" maxlength="160"></label>
+        <label>Termín<input name="due" type="date"></label>
+        <label class="wide"><span id="workDetailsLabel">Zistenie alebo kontext</span><textarea name="details" maxlength="10000" rows="4"></textarea></label>
+        <label class="wide"><span id="workActionLabel">Opatrenie alebo ďalší krok</span><textarea name="action" maxlength="10000" rows="3"></textarea></label>
+        <label class="wide">Podklady a overenie<textarea name="evidence" maxlength="6000" rows="2" placeholder="Odkaz na fotku, dokument, predpis, issue alebo výsledok kontroly"></textarea></label>
+      </div>
+      <p id="workFormStatus" role="status" hidden></p>
+      <div class="desk-actions">
+        <button type="submit" class="primary">Uložiť záznam</button>
+        <button type="button" class="secondary" id="downloadWork" hidden>Stiahnuť Markdown</button>
+        <button type="button" class="secondary" id="deleteWork" hidden>Odstrániť</button>
+      </div>
+    </form>
+  </dialog>
+</section>

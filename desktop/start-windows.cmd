@@ -13,5 +13,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-powershell.exe -NoProfile -Command "if (-not $env:OPENAI_API_KEY) { $key = Read-Host 'OpenAI API kluc (Enter bez kluca spusti lokalny rezim)' -AsSecureString; if ($key.Length) { $env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password; $key.Dispose() } }; & node server.mjs --open; exit $LASTEXITCODE"
+node server.mjs --open
 if errorlevel 1 pause

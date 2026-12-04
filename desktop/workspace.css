@@ -1,0 +1,31 @@
+[data-jarvis-desktop] [data-plus-only] { display: none !important; }
+.desk-heading { align-items: flex-end; gap: 1rem; }
+.desk-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 18px; }
+.desk-summary .panel { margin: 0; }
+.desk-summary dt, .desk-list small { color: var(--muted); }
+.desk-summary dd { margin: 6px 0 0; font-size: 1.65rem; font-weight: 650; }
+.desk-toolbar, .desk-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.desk-toolbar { grid-template-columns: 2fr 1fr; }
+.desk-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.desk-list li + li { border-top: 1px solid var(--line); }
+.desk-row { width: 100%; padding: 14px 2px; display: grid; gap: 5px; background: none; border: 0; text-align: left; }
+.desk-row:hover strong { color: var(--accent); }
+.desk-row strong, .desk-row small { overflow-wrap: anywhere; }
+.desk-checks { margin-top: 18px; }
+.desk-checks summary { cursor: pointer; font-weight: 650; }
+.desk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.desk-checks [role="status"]:empty { display: none; }
+#workDialog { width: min(680px, calc(100% - 24px)); max-height: calc(100dvh - 24px); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+#workDialog::backdrop { background: rgb(0 0 0 / 65%); }
+.desk-form .panel-head { margin-bottom: 12px; }
+.desk-form .panel-head h2 { margin: 0; }
+.desk-form .wide { grid-column: 1 / -1; }
+.desk-form .desk-actions { margin-top: 14px; }
+.desk-toolbar label, .desk-form-grid label { display: grid; align-content: start; gap: 6px; color: var(--muted); font-size: .9rem; }
+.desk-toolbar input, .desk-toolbar select, .desk-form input, .desk-form select, .desk-form textarea { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); background: var(--bg); font: inherit; }
+.desk-form textarea { resize: vertical; }
+@media (max-width: 580px) {
+  .desk-summary { gap: 6px; }
+  .desk-summary .panel { padding: 10px; }
+  .desk-toolbar, .desk-form-grid { grid-template-columns: 1fr; }
+}
