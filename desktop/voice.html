@@ -1,0 +1,35 @@
+<section id="voice" class="page" hidden>
+  <div class="section-title">
+    <div><h1>Diktovanie<span>.</span></h1><p>Premeňte nadiktovaný text na pracovný záznam alebo poznámku.</p></div>
+  </div>
+  <div class="pc-dictation">
+    <article class="panel pc-dictation-editor">
+      <div class="pc-dictation-head">
+        <h2>Pracovný prepis</h2>
+        <span id="voiceState" class="pc-dictation-status" role="status">Pripravený</span>
+      </div>
+      <label class="sr-only" for="voiceDraft">Nadiktovaný text</label>
+      <textarea id="voiceDraft" rows="9" maxlength="10000" placeholder="Nadiktujte alebo napíšte text zistenia, poznámky či zadania…"></textarea>
+      <div class="desk-actions">
+        <button class="primary" id="voiceToWork" disabled>Vytvoriť pracovný záznam</button>
+        <button class="secondary" id="voiceToNote" disabled>Uložiť poznámku</button>
+        <button class="secondary" id="voiceCommand" disabled>Použiť ako príkaz</button>
+      </div>
+    </article>
+    <article class="panel pc-dictation-input">
+      <h2>Vstup hlasom</h2>
+      <div id="pcWindowsDictation" class="pc-dictation-source" hidden>
+        <button class="primary" id="windowsDictation">Diktovať cez Windows</button>
+        <p>V poli prepisu stlačte <kbd>Win</kbd> + <kbd>H</kbd>. Text sa zapisuje priamo do poľa.</p>
+      </div>
+      <div class="pc-dictation-source">
+        <div class="desk-actions">
+          <button class="secondary" id="mic" aria-pressed="false"><svg aria-hidden="true"><use href="#i-mic"/></svg> <span id="micButtonLabel">Mikrofón prehliadača</span></button>
+          <button class="secondary" id="stopVoice" disabled>Zrušiť</button>
+        </div>
+        <p id="voiceText">Povedzte krátku vetu po slovensky po spustení mikrofónu.</p>
+      </div>
+      <button class="text-btn" id="openMicCheck">Otestovať mikrofón <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </article>
+  </div>
+</section>

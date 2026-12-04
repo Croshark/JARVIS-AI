@@ -1,5 +1,7 @@
 # 🤖 Jarvis AI Assistant
 
+**JARVIS 3.0 pre PC (Windows)** — [pracovné centrum a spustenie](desktop/README.md).
+
 A sophisticated AI assistant mobile app inspired by Iron Man's JARVIS, featuring voice recognition, text-to-speech, and integration with local and cloud AI providers including Ollama, OpenAI, DeepSeek, Google AI, OpenRouter, and NVIDIA NIM.
 
 ![Jarvis AI Assistant](https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?auto=compress&cs=tinysrgb&w=1200&h=600&fit=crop)
