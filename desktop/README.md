@@ -17,7 +17,7 @@ Na počítači s Node.js sa dá aplikácia spustiť aj príkazom `node desktop/s
 - **Nový záznam** eviduje zistenie alebo zadanie, klienta alebo aplikáciu, pracovisko alebo modul, zodpovednú osobu, termín, ďalší krok a podklady. Stav alebo text zmeníte otvorením riadka.
 - **Stiahnuť Markdown** vyexportuje uloženú verziu jedného záznamu. Výstup sa dá použiť ako koncept správy alebo zadanie pre GitHub.
 - **Nastavenia → Exportovať lokálne údaje** vytvorí JSON s históriou, poznámkami, jednoduchými úlohami a pracovnými záznamami.
-- **Rozhovor** a **Hlas** podporujú miestne príkazy ako „koľko je hodín“, „aký je dnes dátum“, „pridaj úlohu: dohodnúť kontrolu“ a „zapamätaj si: potvrdiť termín obhliadky“.
+- **Rozhovor** a **Diktovanie** podporujú miestne príkazy ako „koľko je hodín“, „aký je dnes dátum“, „pridaj úlohu: dohodnúť kontrolu“ a „zapamätaj si: potvrdiť termín obhliadky“.
 
 PC režim nevyžaduje žiadny účet ani API kľúč. Pracovné dáta sa ukladajú v konkrétnom prehliadači pod adresou `127.0.0.1:4317`. Iný prehliadač, profil alebo adresa používa vlastné úložisko.
 
@@ -31,3 +31,10 @@ PC režim nevyžaduje žiadny účet ani API kľúč. Pracovné dáta sa ukladaj
 Náhľad číta zálohy do 128 MB. Podporuje voľné kontroly a nevyhovujúce odpovede z kontrolných zoznamov. JARVIS ukladá vybrané texty, polia nápravy a údaje o pôvode. Fotky a dôkazy zostávajú v BOZP Audite. Opakované načítanie zálohy zachová stav a úpravy v JARVIS. Pri starších voľných kontrolách bez identifikátora zistenia sa zhoda určuje podľa obsahu zistenia. Ak v BOZP Audite zmeníte jeho opis, miesto, opatrenie alebo právny odkaz, môže sa v novšej zálohe zobraziť ako nová položka.
 
 Prepojenie je jednosmerné. Zmeny stavu a opatrení v JARVIS sa do BOZP Auditu neprenášajú.
+
+## Mikrofón a diktovanie na Windows
+
+- V časti **Diktovanie → Otestovať mikrofón → Overiť vstup mikrofónu** sledujte pohyb merača a názov zachyteného zariadenia. Tento test meria zvuk iba v prehliadači.
+- Ak je vstup tichý, otvorte **Nastavenia Windows → Systém → Zvuk → Vstup** a vyberte mikrofón, ktorý chcete použiť.
+- Tlačidlo **Vyskúšať diktovanie** skúša samostatne prepis v prehliadači. Povedzte krátku vetu, napríklad „koľko je hodín“. Ak sa prepis nevytvorí, Jarvis po chvíli počúvanie ukončí a zobrazí výsledok.
+- Vo Windows 11 môžete použiť **Diktovať cez Windows**. Tlačidlo vyberie pole prepisu. Stlačte **Win + H**, povedzte vetu a potom text použite ako pracovný záznam, poznámku alebo príkaz. Pre slovenský prepis zvoľte slovenský vstup cez **Win + medzerník**. Windows používa online diktovanie. Funkcia je dostupná aj v poli otázky v Rozhovore. [Návod Microsoftu](https://support.microsoft.com/en-us/accessibility/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc).

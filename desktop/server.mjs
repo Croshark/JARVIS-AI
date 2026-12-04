@@ -22,11 +22,17 @@ async function read(path, encoding) {
 }
 
 export async function createDesktopServer() {
-  const [base, workspace] = await Promise.all([read('../docs/index.html', 'utf8'), read('./workspace.html', 'utf8')]);
+  const [base, workspace, voice] = await Promise.all([
+    read('../docs/index.html', 'utf8'),
+    read('./workspace.html', 'utf8'),
+    read('./voice.html', 'utf8'),
+  ]);
   const html = base
     .replace('<html lang="sk">', '<html lang="sk" data-jarvis-desktop>')
+    .replaceAll('<small>OSOBNÁ INTELIGENCIA</small>', '<small>PRACOVNÝ ASISTENT</small>')
     .replace('<link rel="manifest" href="./manifest.json">', '<link rel="stylesheet" href="/desktop.css">')
-    .replace('<section id="home"', workspace + '<section id="home"')
+    .replace('<section id="home"', () => workspace + '<section id="home"')
+    .replace(/<section id="voice"[\s\S]*?<\/section>/, () => voice)
     .replace('<script src="./registerSW.js" defer></script>', '<script src="/desktop.js" defer></script><script type="module" src="/audit-bridge.mjs"></script>');
 
   return createServer(async (req, res) => {

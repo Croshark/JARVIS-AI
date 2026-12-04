@@ -1,7 +1,7 @@
 <section id="desk" class="page" hidden>
   <div class="section-title desk-heading">
     <div><h1>Pracovné centrum<span>.</span></h1><p>Záznamy z terénu, úlohy pre klientov a zadania pre aplikácie.</p></div>
-    <div class="desk-actions"><button class="secondary" data-go="auditDesk">Načítať z BOZP Auditu</button><button class="primary" id="newWork">Nový záznam</button></div>
+    <div class="desk-actions"><button class="secondary" data-go="voice">Nadiktovať záznam</button><button class="secondary" data-go="auditDesk">Načítať z BOZP Auditu</button><button class="primary" id="newWork">Nový záznam</button></div>
   </div>
   <dl class="desk-summary" aria-label="Prehľad záznamov">
     <div class="panel"><dt>Otvorené</dt><dd id="workOpen">0</dd></div>
@@ -18,15 +18,17 @@
     <ul id="workList" class="desk-list"></ul>
     <p id="workEmpty" class="muted" hidden></p>
   </article>
-  <details class="panel desk-checks">
+  <details class="panel desk-checks" id="pcChecks">
     <summary>Nastavenie a skúška PC</summary>
     <p class="muted">V Nastaveniach si vyberte vzhľad, oslovenie a hlas. Diktovanie závisí od prehliadača a môže využívať jeho hlasovú službu. Pracovné záznamy sa ukladajú v tomto prehliadači.</p>
     <div class="desk-actions">
       <button class="secondary" data-go="settings">Osobné nastavenia</button>
+      <button class="secondary" id="checkMicInput">Overiť vstup mikrofónu</button>
       <button class="secondary" id="checkMic">Vyskúšať diktovanie</button>
       <button class="secondary" id="checkVoice">Prehrať skúšobnú vetu</button>
       <button class="secondary" id="checkStorage">Overiť ukladanie</button>
     </div>
+    <label class="mic-level" id="micLevelPanel" hidden>Hlasitosť mikrofónu <meter id="micLevel" min="0" max="100" value="0"></meter></label>
     <p id="deskCheckResult" role="status"></p>
   </details>
   <dialog id="workDialog" aria-labelledby="workDialogTitle">

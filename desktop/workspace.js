@@ -68,11 +68,12 @@ function showWorkError(message = '') {
   $('workFormStatus').hidden = !message;
 }
 
-function openWork(record) {
+function openWork(record, initial) {
+  const values = record ?? initial;
   editingId = record?.id ?? null;
   workForm.reset();
   for (const field of workFields) {
-    if (record && typeof record[field] === 'string') workForm.elements.namedItem(field).value = record[field];
+    if (values && typeof values[field] === 'string') workForm.elements.namedItem(field).value = values[field];
   }
   $('workDialogTitle').textContent = record ? 'Upraviť záznam' : 'Nový záznam';
   $('deleteWork').hidden = $('downloadWork').hidden = !record;
@@ -206,6 +207,103 @@ $('downloadOverview').onclick = () => {
 };
 
 function checkResult(message) { $('deskCheckResult').textContent = message; }
+const updateVoiceActions = () => {
+  const hasText = Boolean(voiceDraft.value.trim());
+  for (const id of ['voiceToWork', 'voiceToNote', 'voiceCommand']) $(id).disabled = !hasText;
+};
+voiceDraft.addEventListener('input', updateVoiceActions);
+updateVoiceActions();
+$('voiceToWork').onclick = () => {
+  const details = voiceDraft.value.trim();
+  if (!details) return;
+  const title = details.split(/\r?\n/, 1)[0].slice(0, 160);
+  cancelMic();
+  go('desk');
+  openWork(undefined, {title, details});
+};
+$('voiceToNote').onclick = () => {
+  const text = voiceDraft.value.trim();
+  if (!text) return;
+  cancelMic();
+  addNote(text);
+  go('memory');
+  toast('Poznámka uložená.');
+};
+$('voiceCommand').onclick = () => {
+  const text = voiceDraft.value.trim();
+  if (!text) return;
+  cancelMic();
+  go('chat');
+  ask(text);
+};
+$('openMicCheck').onclick = () => {
+  cancelMic();
+  go('desk');
+  $('pcChecks').open = true;
+  $('checkMicInput').focus();
+};
+
+$('checkMicInput').onclick = async () => {
+  if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+    checkResult('Tento prehliadač nedokáže zmerať vstup mikrofónu.');
+    return;
+  }
+  cancelMic();
+  window.speechSynthesis?.cancel();
+  const button = $('checkMicInput');
+  button.disabled = $('checkMic').disabled = $('checkVoice').disabled = true;
+  const level = $('micLevel');
+  $('micLevelPanel').hidden = false;
+  level.value = 0;
+  checkResult('Otváram mikrofón. Ak prehliadač požiada o prístup, povoľte ho.');
+  let stream;
+  let audio;
+  try {
+    audio = new AudioContext();
+    const resumed = audio.resume().then(() => true, () => false);
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false},
+    });
+    if (!await resumed) throw new Error('Meranie zvuku sa nepodarilo spustiť.');
+    const input = stream.getAudioTracks()[0];
+    const analyzer = audio.createAnalyser();
+    audio.createMediaStreamSource(stream).connect(analyzer);
+    const samples = new Float32Array(analyzer.fftSize);
+    const device = input.label ? ' • ' + input.label : '';
+    checkResult('Hovorte približne štyri sekundy' + device + '.');
+    let peak = 0;
+    await new Promise(resolve => {
+      const reading = setInterval(() => {
+        analyzer.getFloatTimeDomainData(samples);
+        const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+        peak = Math.max(peak, rms);
+        level.value = rms ? Math.max(0, 100 + (20 * Math.log10(rms) / 60) * 100) : 0;
+      }, 100);
+      setTimeout(() => {
+        clearInterval(reading);
+        resolve();
+      }, 4000);
+    });
+    if (peak >= 0.008) {
+      checkResult('Mikrofón zachytil zvuk' + device + '. Teraz môžete overiť prepis cez Vyskúšať diktovanie.');
+    } else {
+      checkResult('Vstup je tichý alebo veľmi slabý' + device + '. Skontrolujte Systém → Zvuk → Vstup vo Windows.');
+    }
+  } catch (error) {
+    const inputErrors = {
+      NotAllowedError: 'Povoľte mikrofón pre JARVIS a skontrolujte povolenia mikrofónu vo Windows.',
+      NotFoundError: 'Prehliadač nenašiel mikrofón. Skontrolujte vstupné zariadenie.',
+      NotReadableError: 'Mikrofón sa nepodarilo otvoriť. Skontrolujte, či funguje vo Windows.',
+      NotSupportedError: 'Prehliadač neposkytol zvukový vstup. Skúste test mikrofónu vo Windows.',
+    };
+    checkResult(inputErrors[error.name] || 'Vstup mikrofónu sa nepodarilo zmerať.');
+  } finally {
+    stream?.getTracks().forEach(track => track.stop());
+    audio?.close().catch(() => {});
+    level.value = 0;
+    button.disabled = $('checkMic').disabled = $('checkVoice').disabled = false;
+  }
+};
 $('checkMic').onclick = () => startMic(checkResult);
 $('checkVoice').onclick = () => {
   checkResult('Prehrávam skúšobnú vetu…');
