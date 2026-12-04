@@ -2,13 +2,14 @@
 const $=id=>document.getElementById(id), icon=n=>`<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('jarvis2-'+k))??d}catch{return d}}, store=(k,v)=>{try{localStorage.setItem('jarvis2-'+k,JSON.stringify(v))}catch{toast('Úložisko nie je dostupné. Zmeny nemusia zostať uložené.')}};
 let cfg={name:'',theme:'dark',audio:true,voice:'',chatLink:'',askName:'JARVIS Otázka',voiceName:'JARVIS Hlas',includeNotes:false,...read('settings',{}),endpoint:''}, tasks=read('tasks',[]),notes=read('notes',[]),history=read('history',[]),token='',attachment=null,busy=false,listening=false,speaking=false,recognition=null,toastTimer,view='home',lastVoice='';
+const desktopMode=document.documentElement.dataset.jarvisDesktop;
 const pages=[['home','home','Domov'],['voice','mic','Hlas'],['chat','chat','Rozhovor'],['planner','calendar','Plán'],['memory','note','Pamäť'],['shortcuts','plus','Skratky'],['settings','settings','Nastavenia']];
 for(const nav of [$('sideNav'),$('bottomNav')])for(const [id,i,label] of pages){if(nav.id==='bottomNav'&&id==='settings')continue;const b=document.createElement('button');b.className='nav-btn';b.dataset.go=id;b.innerHTML=icon(i)+'<span>'+label+'</span>';nav.append(b)}
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
 function go(id){if(!pages.some(p=>p[0]===id))id='home';view=id;for(const [p] of pages)$(p).hidden=p!==id;document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.toggle('active',b.dataset.go===id);if(b.dataset.go===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('pageTitle').textContent=pages.find(p=>p[0]===id)[2];if(location.hash!=='#'+id)location.hash=id;window.scrollTo(0,0);if(id==='chat')renderChat();if(id==='home')renderHome();if(id==='planner'||id==='memory')renderLists();if(id==='settings')loadSettings();if(id==='shortcuts')renderShortcuts()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});window.addEventListener('hashchange',()=>go(location.hash.slice(1)));const dateStr=d=>new Intl.DateTimeFormat('sk-SK',{dateStyle:'long'}).format(d), timeStr=d=>new Intl.DateTimeFormat('sk-SK',{hour:'2-digit',minute:'2-digit'}).format(d), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 function tick(){const d=new Date();$('clock').textContent=timeStr(d);$('today').textContent=new Intl.DateTimeFormat('sk-SK',{weekday:'long',day:'numeric',month:'long'}).format(d).toUpperCase();const h=d.getHours(),g=h<5?'Dobrú noc':h<11?'Dobré ráno':h<18?'Dobrý deň':'Dobrý večer';$('greeting').replaceChildren(document.createTextNode(g+(cfg.name?', '+cfg.name:'')));const s=document.createElement('span');s.textContent='.';$('greeting').append(s)}
-function status(){const s=!navigator.onLine?'Bez internetu':'Plus / lokálne';$('status').textContent=s;$('sideStatus').textContent=s;$('sound').innerHTML=icon('volume');$('sound').style.opacity=cfg.audio?'1':'.45';$('sound').setAttribute('aria-pressed',String(cfg.audio))}window.addEventListener('online',status);window.addEventListener('offline',status);
+function status(){const s=!navigator.onLine?'Bez internetu':desktopMode==='api'?'PC / OpenAI API':desktopMode?'PC / lokálne':'Plus / lokálne';$('status').textContent=s;$('sideStatus').textContent=s;$('sound').innerHTML=icon('volume');$('sound').style.opacity=cfg.audio?'1':'.45';$('sound').setAttribute('aria-pressed',String(cfg.audio))}window.addEventListener('online',status);window.addEventListener('offline',status);
 function empty(el,s){const p=document.createElement('div');p.className='empty';p.textContent=s;el.append(p)}
 function item(el,text,sub,buttons=[],done=false){const div=document.createElement('div');div.className='item'+(done?' done':'');const main=document.createElement('div');main.className='item-main';main.textContent=text;if(sub){const sm=document.createElement('small');sm.textContent=sub;main.append(sm)}div.append(main);for(const [ic,label,fn] of buttons){const b=document.createElement('button');b.className='icon-btn';b.innerHTML=icon(ic);b.setAttribute('aria-label',label);b.title=label;b.onclick=fn;div.append(b)}el.append(div)}
 function renderHome(){tick();const r=$('recent'),u=$('upcoming');r.replaceChildren();u.replaceChildren();const recent=history.filter(m=>m.role==='user').slice(-2).reverse();if(!recent.length)empty(r,'Zatiaľ nemáte žiadny rozhovor. Začnite otázkou alebo hlasom.');recent.forEach(m=>item(r,m.text,timeStr(new Date(m.at)),[['arrow','Otvoriť rozhovor',()=>go('chat')]]));const pending=tasks.filter(t=>!t.done).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));$('taskCount').textContent=pending.length?`${pending.length} otvorené úlohy`:'Úlohy a termíny';if(!pending.length)empty(u,'Žiadne otvorené úlohy. Pridajte si prvú.');pending.slice(0,3).forEach(t=>item(u,t.text,t.date||'Bez termínu'))}
@@ -21,10 +22,99 @@ function renderChat(){const el=$('messages');el.replaceChildren();if(!history.le
 function saveHistory(){history=history.slice(-150);store('history',history);renderChat();renderHome()}
 function localResponse(s,photo){if(photo)return 'Fotografia je vybraná, ale lokálny režim ju nedokáže analyzovať. Najprv nastavte AI bránu s podporou obrázkov.';let q=s.trim().replace(/^jarvis[,:!\s]+/i,'');if(/koľko (je )?hodín|aký je čas|aktuálny čas/i.test(q))return 'Je '+timeStr(new Date())+'.';if(/aký je (dnes )?(deň|dátum)|dnešný dátum|koľkého je/i.test(q))return 'Dnes je '+new Intl.DateTimeFormat('sk-SK',{dateStyle:'full'}).format(new Date())+'.';let m=q.match(/^(?:zapamätaj si|ulož poznámku)[: ,]+(.+)/i);if(m){addNote(m[1]);return 'Uložil som poznámku: '+m[1]+'.'}m=q.match(/^(?:pridaj úlohu|zapíš úlohu)[: ,]+(.+)/i);if(m){addTask(m[1]);return 'Pridal som úlohu: '+m[1]+'.'}if(/^(?:aké mám úlohy|moje úlohy|čo mám na pláne)/i.test(q)){const t=tasks.filter(x=>!x.done);return t.length?'Otvorené úlohy:\n'+t.map(x=>'• '+x.text+(x.date?' — '+x.date:'')).join('\n'):'Nemáte otvorené úlohy.'}if(/^(?:moje poznámky|čo si pamätáš)/i.test(q))return notes.length?notes.map(n=>'• '+n.text).join('\n'):'Zatiaľ nemám uložené poznámky.';if(/^(ahoj|dobrý deň|dobré ráno|dobrý večer)[!. ]*$/i.test(q))return 'Dobrý deň. Som pripravený. Ako vám môžem pomôcť?';return null}
 let pending=read('pending','');
-function showPending(){ $('handoff').hidden=!pending;$('handoffText').textContent=pending;$('openChat').href=validChat(cfg.chatLink)||'https://chatgpt.com/'; }
+function showPending(){ $('handoff').hidden=!pending||desktopMode==='api';$('handoffText').textContent=pending;$('openChat').href=validChat(cfg.chatLink)||'https://chatgpt.com/'; }
 function validChat(s){try{const u=new URL(s);return u.origin==='https://chatgpt.com'&&/^\/c\/[a-zA-Z0-9-]+\/?$/.test(u.pathname)&&!u.search&&!u.hash?u.href:''}catch{return ''}}
-function finishAnswer(answer){history.push({role:'assistant',text:answer,at:Date.now()});saveHistory();lastVoice=answer;setVoice('Odpoveď pripravená',answer);if(cfg.audio)speak(answer)}
-function ask(s){s=s.trim();if((!s&&!attachment)||busy)return;const photo=attachment;if(photo){toast('Fotografiu vyberte priamo v ChatGPT. Do otázky sa automaticky neprenesie.');go('chat');return}history.push({role:'user',text:s,at:Date.now()});saveHistory();const answer=localResponse(s,null);if(answer){finishAnswer(answer);return}pending=s;store('pending',pending);showPending();setVoice('Otázka pripravená pre ChatGPT Plus',s);go('chat');toast('Vyberte skratku alebo skopírujte otázku do ChatGPT.');}
+function finishAnswer(answer, source){history.push({role:'assistant',text:answer,at:Date.now(),source});saveHistory();lastVoice=answer;setVoice('Odpoveď pripravená',answer);if(cfg.audio)speak(answer)}
+function setDesktopChatStatus(message) {
+  const panel = $('desktopChatStatus');
+  panel.hidden = !message;
+  panel.textContent = message;
+}
+const desktopChatHint = 'OpenAI API · Text otázky a posledné odpovede z tohto režimu sa odošlú do OpenAI.';
+if (desktopMode) {
+  $('runAsk').hidden = true;
+  if (desktopMode === 'api') {
+    $('pasteReply').hidden = true;
+    setDesktopChatStatus(desktopChatHint);
+  } else {
+    setDesktopChatStatus('Lokálny režim. Pre odpovede priamo v chate spustite JARVIS s kľúčom OpenAI API.');
+  }
+}
+async function askDesktop(question) {
+  if (question.length > 4000) {
+    $('question').value = question;
+    setDesktopChatStatus('Otázka môže mať najviac 4 000 znakov.');
+    return;
+  }
+  const input = history.filter(message => message.source === 'desktop-api').slice(-8)
+    .map(({role, text}) => ({role, content: text.slice(0, 4000)}));
+  input.push({role: 'user', content: question});
+  const message = {role: 'user', text: question, at: Date.now()};
+  history.push(message);
+  busy = true;
+  $('sendQuestion').disabled = true;
+  $('question').readOnly = true;
+  go('chat');
+  setDesktopChatStatus('JARVIS spracúva otázku…');
+  setVoice('JARVIS spracúva otázku…', question);
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({input}),
+      signal: AbortSignal.timeout(55000),
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      return failDesktopQuestion(message, 'Lokálny server nevrátil čitateľnú odpoveď.');
+    }
+    if (!response.ok || !result.reply) {
+      return failDesktopQuestion(message, result.error || 'JARVIS nedostal odpoveď.');
+    }
+    message.source = 'desktop-api';
+    finishAnswer(result.reply, 'desktop-api');
+    setDesktopChatStatus(result.incomplete ? 'Odpoveď dosiahla limit dĺžky. Môžete požiadať o pokračovanie.' : desktopChatHint);
+  } catch {
+    failDesktopQuestion(message, 'Lokálny server JARVIS neodpovedá. Skontrolujte, či je spustený, a odošlite otázku znova.');
+  } finally {
+    busy = false;
+    $('sendQuestion').disabled = false;
+    $('question').readOnly = false;
+    renderChat();
+  }
+}
+function failDesktopQuestion(message, error) {
+  history = history.filter(item => item !== message);
+  $('question').value = message.text;
+  setDesktopChatStatus(error);
+  setVoice('Odpoveď sa nepodarilo získať', error);
+}
+function ask(s) {
+  s = s.trim();
+  if ((!s && !attachment) || busy) return;
+  if (attachment) {
+    toast('Fotografiu vyberte priamo v ChatGPT. Do otázky sa automaticky neprenesie.');
+    go('chat');
+    return;
+  }
+  const answer = localResponse(s, null);
+  if (!answer && desktopMode === 'api') return askDesktop(s);
+  history.push({role:'user',text:s,at:Date.now()});
+  if (answer) {
+    finishAnswer(answer);
+    return;
+  }
+  saveHistory();
+  pending = s;
+  store('pending', pending);
+  showPending();
+  setVoice('Otázka pripravená pre ChatGPT Plus', s);
+  go('chat');
+  toast(desktopMode ? 'Skopírujte otázku a otvorte ChatGPT.' : 'Vyberte skratku alebo skopírujte otázku do ChatGPT.');
+}
 function promptText(){let s='Odpovedaj po slovensky ako osobný asistent JARVIS.\n\nOtázka: '+pending;if(cfg.includeNotes&&notes.length)s+='\n\nVoliteľný kontext z poznámok: '+notes.slice(0,10).map(n=>n.text).join('\n').slice(0,2500);return s}
 const appleDevice=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function launchShortcut(name,text){if(!appleDevice()){toast('Skratky spustíte na iPhone alebo iPade. Na PC použite web ChatGPT.');return}let url='shortcuts://run-shortcut?name='+encodeURIComponent(name);if(text!==undefined)url+='&input=text&text='+encodeURIComponent(text);location.href=url;}
