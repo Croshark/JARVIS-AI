@@ -44,7 +44,9 @@ class App:
         self.remove=ttk.Button(left,text="Odobrať vybraný prístup",command=self.remove_root);self.remove.pack(fill="x",padx=10,pady=5)
         label(left,"VYHĽADÁVANIE BEZ AI",11,ACCENT).pack(fill="x",padx=10,pady=(20,5))
         self.search_text=ttk.Entry(left);self.search_text.pack(fill="x",padx=10)
-        self.search=ttk.Button(left,text="Nájsť podľa názvu",command=self.manual_search);self.search.pack(fill="x",padx=10,pady=5)
+        self.by_content=tk.BooleanVar(value=False)
+        tk.Checkbutton(left,text="Aj podľa obsahu",variable=self.by_content,bg=PANEL,fg=TEXT,selectcolor=BG,activebackground=PANEL,activeforeground=TEXT).pack(anchor="w",padx=10,pady=3)
+        self.search=ttk.Button(left,text="Vyhľadať súbory",command=self.manual_search);self.search.pack(fill="x",padx=10,pady=5)
         self.results=tk.Text(left,bg=BG,fg=TEXT,wrap="word",height=10,borderwidth=0);self.results.pack(fill="both",expand=True,padx=10,pady=8);self.results.configure(state="disabled")
         label(center,"ROZHOVOR S JARVISOM",12,ACCENT).pack(fill="x",padx=12,pady=10)
         self.chat=tk.Text(center,bg=BG,fg=TEXT,wrap="word",font=("Segoe UI",11),borderwidth=0);self.chat.pack(fill="both",expand=True,padx=10);self.chat.configure(state="disabled");self.chat.tag_config("who",foreground=ACCENT,font=("Segoe UI",10,"bold"))
@@ -108,7 +110,7 @@ class App:
                     if self.model.get() not in result:self.model.set(result[0] if result else "")
                     self.save();self.status.set(f"LOKÁLNY REŽIM • {len(result)} dostupných modelov")
                 elif kind=="search":
-                    self.set_text(self.results,"\n".join(f"R{x['root']} / {x['path']}" for x in result["matches"]) or "Nič sa nenašlo.");self.status.set("Vyhľadávanie dokončené"+(" • obmedzený rozsah" if result["limited"] else ""))
+                    self.set_text(self.results,"\n".join(f"R{x['root']} / {x['path']}" for x in result["matches"]) or "V prehľadanom rozsahu sa nič nenašlo.");self.status.set("Vyhľadávanie dokončené • výsledky nemusia byť úplné")
                 elif kind=="answer":
                     question,answer,pending=result
                     self.add_chat("JARVIS",answer);self.history.extend([{"role":"user","content":question},{"role":"assistant","content":answer}]);self.history=self.history[-16:];self.pending=pending
@@ -120,8 +122,8 @@ class App:
     def discover(self):
         p=self.provider.get();self.status.set("Overujem lokálny engine…");self.start(lambda:("models",core.available(p)))
     def manual_search(self):
-        q=self.search_text.get().strip();roots=self.roots[:]
-        if q:self.start(lambda:("search",core.find_files(roots,q)))
+        q=self.search_text.get().strip();roots=self.roots[:];content=self.by_content.get()
+        if q:self.start(lambda:("search",core.find_files(roots,q,content)))
     def send(self):
         if self.busy or self.pending:return
         q=self.question.get("1.0","end").strip()

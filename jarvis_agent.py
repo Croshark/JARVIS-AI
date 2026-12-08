@@ -107,7 +107,12 @@ def find_files(roots, query, content=False, root=None):
         base=resolve(roots,i)
         for directory,sub,files in os.walk(base,followlinks=False):
             dirs+=1
-            sub[:]=[n for n in sub if safe_part(n) and not linked(Path(directory)/n)]
+            valid=[]
+            for n in sub:
+                try:
+                    if safe_part(n) and not linked(Path(directory)/n): valid.append(n)
+                except OSError: pass
+            sub[:]=valid
             if dirs>1500 or scanned>=3500 or time.monotonic()>deadline or len(matches)>=60:
                 truncated=True; break
             for name in files:
@@ -120,17 +125,18 @@ def find_files(roots, query, content=False, root=None):
                     if linked(p) or p.suffix.lower() not in READABLE: continue
                     snippet=""
                     if content:
-                        # bounded text search; office/PDF can be opened individually
-                        if p.suffix.lower() not in TEXT or p.stat().st_size>300000: continue
-                        text=read_content(p,300000); pos=text.casefold().find(q)
+                        # Bounded offline content search across supported document formats.
+                        ext=p.suffix.lower()
+                        if p.stat().st_size>(300000 if ext in TEXT else 5*1024*1024): continue
+                        text=read_content(p,300000 if ext in TEXT else 12000); pos=text.casefold().find(q)
                         if pos<0: continue
                         snippet=text[max(0,pos-60):pos+len(q)+100]
                     elif q not in name.casefold(): continue
                     matches.append({"root":i,"path":p.relative_to(base).as_posix(),"excerpt":snippet})
-                except (OSError,ValueError,UnicodeError): continue
+                except Exception: continue
             if truncated: break
         if truncated: break
-    return {"matches":matches,"scanned":scanned,"limited":truncated,"scope":"text files only for content search; filename search also Word, Excel, PDF"}
+    return {"matches":matches,"scanned":scanned,"limited":truncated,"scope":"text, Word, Excel, PDF; content search limited to smaller files and first extracted excerpt; unreadable files skipped"}
 
 def list_folder(roots,root,rel=""):
     p=resolve(roots,root,rel)

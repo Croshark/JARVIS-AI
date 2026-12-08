@@ -21,7 +21,7 @@ Nová natívna aplikácia (Python/Tkinter), samostatná od starej PWA. Bez webov
 
 ## Obmedzenia a ochrana údajov
 - Žiadne príkazy shell, mazanie, automatické spúšťanie aplikácií ani automatické zmeny. Nečíta celý disk. Prístup len k ručne povoleným priečinkom; chránené/odkazované cesty sú odmietnuté. Dávajte pozor na dôverné súbory aj v povolených priečinkoch; filter názvov nie je úplná DLP ochrana.
-- Názvové vyhľadávanie Word/Excel/PDF/text, obsahové vyhľadávanie iba menších UTF-8 textov. Word, Excel, PDF je možné individuálne čítať (obmedzený rozsah, bez OCR); nie je to kompletný index.
+- Názvové aj obsahové vyhľadávanie textu, Wordu, Excelu a PDF. Obsahové vyhľadávanie je limitované na menšie súbory a prvú extrahovanú časť (Office/PDF max. 12 000 znakov, bez OCR), nečitateľné súbory preskakuje. Nie je to kompletný index; výsledky nemusia byť úplné.
 - Zápis textových súborov UTF-8; jednoduché jednoznačné nahradenie v jednom formátovanom Word úseku; jednotlivé bunky XLSX bez vzorcov a externých odkazov. Office knižnice nemusia zachovať všetky špeciálne prvky dokumentu. PDF je len na čítanie. Pred použitím na produkčných dokumentoch testujte na kópiách.
 - Pred potvrdením nedochádza k zápisu. Pri zmene existujúceho súboru sa originál uloží do ~/.jarvis-desktop/backups; po potvrdení sa kontroluje odtlačok pôvodných dát. Zálohy obsahujú citlivý obsah, chráňte ich oprávneniami OS. Nové súbory sa vytvárajú výhradne bez prepísania existujúceho.
 - Povolené priečinky a výber modelu sa ukladajú lokálne do ~/.jarvis-desktop/settings.json. Rozhovor je iba v pamäti aktuálnej relácie. Nevykonáva sa automatické odoslanie do ChatGPT ani automatický prechod na cloud.
