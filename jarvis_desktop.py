@@ -23,7 +23,7 @@ class App:
         for r in cfg.get("roots",[]):
             try: self.roots.append(str(core.root_path(r)))
             except (OSError,ValueError): pass
-        self.history=[]; self.pending=None;self.busy=False;self.jobs=queue.Queue();self.provider=tk.StringVar(value=cfg.get("provider","ollama"));self.model=tk.StringVar(value=cfg.get("model",""));self.status=tk.StringVar(value="LOKÁLNY REŽIM • čaká na model")
+        self.last_answer=""; self.history=[]; self.pending=None;self.busy=False;self.jobs=queue.Queue();self.provider=tk.StringVar(value=cfg.get("provider","ollama"));self.model=tk.StringVar(value=cfg.get("model",""));self.status=tk.StringVar(value="LOKÁLNY REŽIM • čaká na model")
         style=ttk.Style();style.theme_use("clam");style.configure("TButton",background=PANEL,foreground=TEXT,padding=7);style.map("TButton",background=[("active","#1a4442")],foreground=[("disabled",MUTED)]);style.configure("TCombobox",fieldbackground=PANEL,foreground=TEXT);style.configure("TEntry",fieldbackground=PANEL,foreground=TEXT)
         def label(parent,text,size=10,color=MUTED): return tk.Label(parent,text=text,font=("Segoe UI",size),bg=parent["bg"],fg=color,anchor="w")
         top=tk.Frame(win,bg=BG);top.pack(fill="x",padx=20,pady=(16,8))
@@ -58,6 +58,8 @@ class App:
         self.send_btn=ttk.Button(controls,text="Odoslať  •  Ctrl+Enter",command=self.send);self.send_btn.pack(side="right")
         self.clear=ttk.Button(controls,text="Nový rozhovor",command=self.clear_chat);self.clear.pack(side="left")
         self.voice_btn=ttk.Button(controls,text="Prepis audia",command=self.audio_file);self.voice_btn.pack(side="left",padx=4)
+        self.record_btn=ttk.Button(controls,text="Mikrofón (8 s)",command=self.record_voice);self.record_btn.pack(side="left",padx=3)
+        self.speak_btn=ttk.Button(controls,text="Prečítať",command=self.speak_answer);self.speak_btn.pack(side="left",padx=3)
         label(right,"KONTROLA ZMIEN",12,ACCENT).pack(fill="x",padx=12,pady=10)
         self.preview=tk.Text(right,bg=BG,fg=TEXT,wrap="word",borderwidth=0);self.preview.pack(fill="both",expand=True,padx=10);self.preview.configure(state="disabled")
         self.accept=ttk.Button(right,text="Potvrdiť a uložiť so zálohou",command=self.apply_change,state="disabled");self.accept.pack(fill="x",padx=10,pady=6)
@@ -93,7 +95,7 @@ class App:
             except Exception as e:messagebox.showerror("Index",str(e))
     def locked(self,value):
         self.busy=value
-        for b in (self.add,self.remove,self.search,self.connect,self.send_btn,self.clear,self.index_btn,self.voice_btn): b.configure(state="disabled" if value or self.pending else "normal")
+        for b in (self.add,self.remove,self.search,self.connect,self.send_btn,self.clear,self.index_btn,self.voice_btn,self.record_btn,self.speak_btn): b.configure(state="disabled" if value or self.pending else "normal")
         self.eng.configure(state="disabled" if value or self.pending else "readonly");self.model_box.configure(state="disabled" if value or self.pending else "readonly")
         self.accept.configure(state="normal" if self.pending and not value else "disabled")
         self.reject.configure(state="normal" if self.pending and not value else "disabled")
@@ -121,8 +123,11 @@ class App:
                     self.status.set("Lokálny index aktualizovaný");self.set_text(self.results,json.dumps(result,ensure_ascii=False,indent=2))
                 elif kind=="audio":
                     self.question.insert("end",result);self.status.set("Offline prepis pripravený")
+                elif kind=="spoken":
+                    self.status.set("Lokálne čítanie dokončené")
                 elif kind=="answer":
                     question,answer,pending=result
+                    self.last_answer=answer
                     self.add_chat("JARVIS",answer);self.history.extend([{"role":"user","content":question},{"role":"assistant","content":answer}]);self.history=self.history[-16:];self.pending=pending
                     if pending:self.set_text(self.preview,pending["absolute"]+"\n\n"+pending["preview"]);self.status.set("Čaká na potvrdenie úpravy")
                     else:self.status.set("LOKÁLNY REŽIM • pripravený")
@@ -141,6 +146,26 @@ class App:
         def job():
             from jarvis_media import transcribe
             return ("audio",transcribe(audio,model))
+        self.start(job)
+    def record_voice(self):
+        if self.busy or self.pending:return
+        model=filedialog.askdirectory(title="Lokálny model Faster Whisper")
+        if not model:return
+        if not messagebox.askyesno("Mikrofón","Nahrať 8 sekúnd zvuku a spracovať ho lokálne?"):return
+        self.status.set("Nahrávam 8 sekúnd…")
+        def job():
+            from jarvis_media import record_and_transcribe
+            return ("audio",record_and_transcribe(model))
+        self.start(job)
+    def speak_answer(self):
+        if self.busy or self.pending or not self.last_answer:return
+        model=filedialog.askopenfilename(title="Lokálny Piper hlas",filetypes=[("ONNX hlas","*.onnx")])
+        if not model:return
+        text=self.last_answer
+        def job():
+            from jarvis_media import speak
+            speak(text,model)
+            return ("spoken",None)
         self.start(job)
     def discover(self):
         p=self.provider.get();self.status.set("Overujem lokálny engine…");self.start(lambda:("models",core.available(p)))
@@ -165,7 +190,7 @@ class App:
     def reject_change(self):
         self.pending=None;self.set_text(self.preview,"Žiadne čakajúce zmeny.");self.locked(False);self.status.set("LOKÁLNY REŽIM • pripravený")
     def clear_chat(self):
-        self.history=[];self.set_text(self.chat,"")
+        self.history=[];self.last_answer="";self.set_text(self.chat,"")
     def open_chatgpt(self):
         if messagebox.askyesno("Internet","Otvoriť ChatGPT v prehliadači? Žiadne súbory ani otázky JARVIS sa automaticky neodošlú."):webbrowser.open("https://chatgpt.com/")
     def help(self):

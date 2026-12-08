@@ -5,7 +5,7 @@ import jarvis_office as office
 import jarvis_knowledge as knowledge
 class Workstation(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)/"work";self.root.mkdir();self.roots=[str(self.root)];self.old=core.DATA;core.DATA=Path(self.temp.name)/"index"
+        self.temp=tempfile.TemporaryDirectory(dir=str(Path.cwd()));self.root=Path(self.temp.name)/"work";self.root.mkdir();self.roots=[str(self.root)];self.old=core.DATA;core.DATA=Path(self.temp.name)/"index"
     def tearDown(self):
         core.DATA=self.old;self.temp.cleanup()
     def test_artifacts(self):
@@ -17,6 +17,12 @@ class Workstation(unittest.TestCase):
             b=(self.root/a["path"]).read_bytes()
             self.assertTrue(b.startswith(b"\x89PNG") if ext=="png" else b.startswith(b"PK"))
             with self.assertRaises(ValueError):office.artifact(self.roots,a)
+    def test_pdf(self):
+        try:office.font_path()
+        except ValueError:self.skipTest("Lokálny Unicode font nie je dostupný")
+        p=office.artifact(self.roots,{"root":1,"path":"kontrola.pdf","title":"Požiarna ochrana","sections":[{"heading":"Úvod","text":"Skúška slovenčiny: ľščťžýáíé."}]})
+        self.assertTrue(p["bytes"].startswith(b"%PDF"))
+        self.assertFalse((self.root/"kontrola.pdf").exists())
     def test_aggregate(self):
         (self.root/"data.csv").write_text("Oblast;Pocet\nA;2\nA;3\nB;4\n",encoding="utf-8")
         a={"source":{"root":1,"path":"data.csv","delimiter":";"},"group":"Oblast","value":"Pocet","op":"sum"}
