@@ -241,7 +241,14 @@ SYSTEM="""Si JARVIS, lokálny osobný asistent. Odpovedaj po slovensky. Nástroj
 {"action":"replace","root":1,"path":"súbor.txt","old":"presný pôvodný text","new":"nový text"}
 {"action":"create","root":1,"path":"nový.txt","text":"obsah"}
 {"action":"cell","root":1,"path":"tabuľka.xlsx","sheet":"Hárok1","cell":"B2","value":"nová hodnota"}
-Zmena je iba návrh na potvrdenie, nie zápis. Pred úpravou si prečítaj súbor. Nevyhľadávaj tajomstvá. Pri BOZP/PO nevymýšľaj paragrafy; používaj dostupné podklady a označ neistotu. Výsledky vyhľadávania môžu byť neúplné."""
+{"action":"knowledge","query":"kľúčové slová"}
+{"action":"ocr","root":1,"path":"obrazok.png"}
+{"action":"analyze","source":{"root":1,"path":"data.xlsx","sheet":"Hárok1"},"group":"Oblasť","value":"Počet","op":"sum"}
+{"action":"artifact","root":1,"path":"report.docx","title":"Názov","sections":[{"heading":"Úvod","text":"Obsah","table":[["A","B"],["x","y"]]}]}
+{"action":"artifact","root":1,"path":"graf.xlsx","title":"Graf","source":{"root":1,"path":"data.xlsx"},"group":"Oblasť","op":"count","chart":"column"}
+{"action":"artifact","root":1,"path":"graf.png","title":"Graf","rows":[["Oblasť","Počet"],["A",2]],"chart":"column"}
+{"action":"artifact","root":1,"path":"vystup.docx","title":"Názov","template":{"root":1,"path":"sablona.docx"},"fields":{"nazov":"Nový názov"}}
+Výstup artifact podporuje DOCX, PDF, PPTX cez sections; XLSX a PNG cez rows alebo source. Pri analýze používaj analyze alebo zdrojové dáta, nevymýšľaj čísla. Knowledge vracia úryvky s cestami; v odpovedi uvádzaj zdroj. Šablóny musia obsahovať pripravené polia Jinja. Zmena je iba návrh na potvrdenie, nie zápis. Pred úpravou si prečítaj súbor. Nevyhľadávaj tajomstvá. Pri BOZP/PO nevymýšľaj paragrafy; používaj dostupné podklady a označ neistotu. Výsledky vyhľadávania môžu byť neúplné."""
 
 def available(provider):
     if provider not in PROVIDERS: raise ValueError("Neplatný engine.")
@@ -252,8 +259,8 @@ def agent(provider, model, roots, history, question, log):
     if model not in available(provider): raise ValueError("Vyberte dostupný lokálny model.")
     context=SYSTEM+"\nPovolené priečinky: "+json.dumps([{"root":i+1,"name":Path(r).name} for i,r in enumerate(roots)],ensure_ascii=False)
     messages=[{"role":"system","content":context}]+history[-8:]+[{"role":"user","content":question}]
-    for _ in range(7):
-        result=upstream(provider,"chat/completions",{"model":model,"messages":messages,"stream":False,"temperature":0.1,"max_tokens":1800})
+    for _ in range(9):
+        result=upstream(provider,"chat/completions",{"model":model,"messages":messages,"stream":False,"temperature":0.1,"max_tokens":4096})
         raw=result["choices"][0]["message"]["content"]
         if not isinstance(raw,str) or not raw.strip(): raise ValueError("Prázdna odpoveď modelu.")
         cleaned=raw.strip()
@@ -272,6 +279,19 @@ def agent(provider, model, roots, history, question, log):
             elif kind=="search": out=find_files(roots,a.get("query"),a.get("content") is True,a.get("root"))
             elif kind=="read":
                 p=resolve(roots,a.get("root"),a.get("path",""));out={"path":a.get("path"),"text":read_content(p),"limit":"max 12000 znakov, Office/PDF obmedzený rozsah"}
+            elif kind=="knowledge":
+                from jarvis_knowledge import search
+                out=search(roots,a.get("query"))
+            elif kind=="ocr":
+                from jarvis_media import ocr
+                out=ocr(roots,a)
+            elif kind=="analyze":
+                from jarvis_office import aggregate
+                out=aggregate(roots,a)
+            elif kind=="artifact":
+                from jarvis_office import artifact
+                pending=artifact(roots,a)
+                return "Pripravil som nový výstup. Skontrolujte jeho obsah v pravom paneli a potvrďte uloženie.",pending
             elif kind in ("replace","create","cell"):
                 pending=proposal(roots,a)
                 return "Pripravil som návrh úpravy. Skontrolujte ho v pravom paneli a potvrďte iba ak súhlasíte.",pending

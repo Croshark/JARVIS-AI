@@ -3,6 +3,7 @@ import json, queue, sys, threading, tkinter as tk, webbrowser
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 import jarvis_agent as core
+import jarvis_knowledge as knowledge
 
 BG="#071415"; PANEL="#102426"; TEXT="#e7f7f5"; MUTED="#8bb4b2"; ACCENT="#57e8c5"
 CONFIG=core.DATA/"settings.json"
@@ -17,7 +18,7 @@ def persist(cfg):
 
 class App:
     def __init__(self,win):
-        self.win=win;win.title("JARVIS • OSOBNÁ LOKÁLNA INTELIGENCIA");win.geometry("1250x780");win.minsize(890,600);win.configure(bg=BG)
+        self.win=win;win.title("JARVIS WORKSTATION • OFFLINE");win.geometry("1250x780");win.minsize(890,600);win.configure(bg=BG)
         cfg=load(); self.roots=[]
         for r in cfg.get("roots",[]):
             try: self.roots.append(str(core.root_path(r)))
@@ -42,6 +43,7 @@ class App:
         self.roots_box=tk.Listbox(left,bg=BG,fg=TEXT,selectbackground="#28796c",borderwidth=0,highlightthickness=0,exportselection=False);self.roots_box.pack(fill="x",padx=10)
         self.add=ttk.Button(left,text="+ Pridať priečinok",command=self.add_root);self.add.pack(fill="x",padx=10,pady=5)
         self.remove=ttk.Button(left,text="Odobrať vybraný prístup",command=self.remove_root);self.remove.pack(fill="x",padx=10,pady=5)
+        self.index_btn=ttk.Button(left,text="Aktualizovať znalostnú databázu",command=self.index_files);self.index_btn.pack(fill="x",padx=10,pady=5)
         label(left,"VYHĽADÁVANIE BEZ AI",11,ACCENT).pack(fill="x",padx=10,pady=(20,5))
         self.search_text=ttk.Entry(left);self.search_text.pack(fill="x",padx=10)
         self.by_content=tk.BooleanVar(value=False)
@@ -55,6 +57,7 @@ class App:
         controls=tk.Frame(center,bg=PANEL);controls.pack(fill="x",padx=10,pady=(0,8))
         self.send_btn=ttk.Button(controls,text="Odoslať  •  Ctrl+Enter",command=self.send);self.send_btn.pack(side="right")
         self.clear=ttk.Button(controls,text="Nový rozhovor",command=self.clear_chat);self.clear.pack(side="left")
+        self.voice_btn=ttk.Button(controls,text="Prepis audia",command=self.audio_file);self.voice_btn.pack(side="left",padx=4)
         label(right,"KONTROLA ZMIEN",12,ACCENT).pack(fill="x",padx=12,pady=10)
         self.preview=tk.Text(right,bg=BG,fg=TEXT,wrap="word",borderwidth=0);self.preview.pack(fill="both",expand=True,padx=10);self.preview.configure(state="disabled")
         self.accept=ttk.Button(right,text="Potvrdiť a uložiť so zálohou",command=self.apply_change,state="disabled");self.accept.pack(fill="x",padx=10,pady=6)
@@ -84,10 +87,13 @@ class App:
     def remove_root(self):
         if self.busy or self.pending:return
         sel=self.roots_box.curselection()
-        if sel:self.roots.pop(sel[0]);self.history=[];self.save();self.refresh_roots()
+        if sel:
+            self.roots.pop(sel[0]);self.history=[];self.save();self.refresh_roots()
+            try:knowledge.purge(self.roots)
+            except Exception as e:messagebox.showerror("Index",str(e))
     def locked(self,value):
         self.busy=value
-        for b in (self.add,self.remove,self.search,self.connect,self.send_btn,self.clear): b.configure(state="disabled" if value or self.pending else "normal")
+        for b in (self.add,self.remove,self.search,self.connect,self.send_btn,self.clear,self.index_btn,self.voice_btn): b.configure(state="disabled" if value or self.pending else "normal")
         self.eng.configure(state="disabled" if value or self.pending else "readonly");self.model_box.configure(state="disabled" if value or self.pending else "readonly")
         self.accept.configure(state="normal" if self.pending and not value else "disabled")
         self.reject.configure(state="normal" if self.pending and not value else "disabled")
@@ -111,6 +117,10 @@ class App:
                     self.save();self.status.set(f"LOKÁLNY REŽIM • {len(result)} dostupných modelov")
                 elif kind=="search":
                     self.set_text(self.results,"\n".join(f"R{x['root']} / {x['path']}" for x in result["matches"]) or "V prehľadanom rozsahu sa nič nenašlo.");self.status.set("Vyhľadávanie dokončené • výsledky nemusia byť úplné")
+                elif kind=="index":
+                    self.status.set("Lokálny index aktualizovaný");self.set_text(self.results,json.dumps(result,ensure_ascii=False,indent=2))
+                elif kind=="audio":
+                    self.question.insert("end",result);self.status.set("Offline prepis pripravený")
                 elif kind=="answer":
                     question,answer,pending=result
                     self.add_chat("JARVIS",answer);self.history.extend([{"role":"user","content":question},{"role":"assistant","content":answer}]);self.history=self.history[-16:];self.pending=pending
@@ -119,6 +129,19 @@ class App:
                 self.locked(False)
         except queue.Empty:pass
         self.win.after(100,self.poll)
+    def index_files(self):
+        if not self.roots:messagebox.showinfo("Znalosti","Pridajte pracovný priečinok.");return
+        if not messagebox.askyesno("Lokálna databáza","Vytvoriť trvalý lokálny index textu z povolených priečinkov? Index obsahuje kópie úryvkov dokumentov."):return
+        roots=self.roots[:];self.start(lambda:("index",knowledge.build(roots,lambda s:self.jobs.put(("log",s)))))
+    def audio_file(self):
+        audio=filedialog.askopenfilename(title="Vyberte lokálny zvukový súbor",filetypes=[("Audio","*.wav *.mp3 *.m4a *.flac *.ogg"),("Všetky súbory","*.*")])
+        if not audio:return
+        model=filedialog.askdirectory(title="Priečinok stiahnutého modelu Faster Whisper")
+        if not model:return
+        def job():
+            from jarvis_media import transcribe
+            return ("audio",transcribe(audio,model))
+        self.start(job)
     def discover(self):
         p=self.provider.get();self.status.set("Overujem lokálny engine…");self.start(lambda:("models",core.available(p)))
     def manual_search(self):
@@ -137,7 +160,7 @@ class App:
         if not self.pending or self.busy:return
         if not messagebox.askyesno("Potvrdenie zápisu",f"Zapísať zobrazenú zmenu?\n{self.pending['absolute']}"):return
         try:
-            backup=core.apply(self.roots,self.pending);self.add_chat("JARVIS","Zmena uložená. Záloha: "+backup);self.history.append({"role":"assistant","content":"Používateľ potvrdil zmenu. Zápis prebehol úspešne."});self.reject_change()
+            backup=core.apply(self.roots,self.pending);self.add_chat("JARVIS","Uložené: "+self.pending["absolute"]+"\nZáloha: "+backup);self.history.append({"role":"assistant","content":"Používateľ potvrdil zmenu. Zápis prebehol úspešne."});self.reject_change()
         except Exception as e:messagebox.showerror("Zápis zlyhal",str(e));self.reject_change()
     def reject_change(self):
         self.pending=None;self.set_text(self.preview,"Žiadne čakajúce zmeny.");self.locked(False);self.status.set("LOKÁLNY REŽIM • pripravený")
